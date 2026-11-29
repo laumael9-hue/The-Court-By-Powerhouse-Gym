@@ -1,22 +1,23 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { BookingFlow } from "@/components/booking/BookingFlow";
 import { PickleballIcon } from "@/components/landing/PickleballIcon";
 
-export const metadata: Metadata = { title: "Booking opens soon | The Court" };
+export const metadata: Metadata = { title: "Book the court | The Court" };
 
-// Placeholder until Milestone 2 adds the real booking flow.
 export default function BookPage() {
   return (
-    <main className="court-lines flex min-h-[80dvh] flex-col items-center justify-center px-4 text-center">
-      <PickleballIcon className="size-14 text-court-red" spinning />
-      <h1 className="font-headline mt-6 text-5xl sm:text-7xl">Booking opens soon</h1>
-      <p className="mt-4 max-w-md text-lg text-court-gray">
-        Online booking is being built right now. Check back shortly to pick your slot.
-      </p>
-      <Button asChild variant="outline" className="mt-8">
-        <Link href="/">Back to home</Link>
-      </Button>
+    <main className="mx-auto max-w-3xl px-4 pb-8 pt-6">
+      <Link href="/" className="inline-flex min-h-11 items-center text-court-gray hover:text-white">← The Court</Link>
+      <h1 className="font-headline mt-2 text-5xl sm:text-6xl">Book the court</h1>
+      <p className="mt-2 text-court-gray">Times are in Philippine time.</p>
+      <div className="mt-8">
+        {/* BookingFlow renders only in the browser; this spinner is the prerendered placeholder */}
+        <Suspense fallback={<div className="flex justify-center py-24"><PickleballIcon className="size-12 text-court-red" spinning /></div>}>
+          <BookingFlow />
+        </Suspense>
+      </div>
     </main>
   );
 }
