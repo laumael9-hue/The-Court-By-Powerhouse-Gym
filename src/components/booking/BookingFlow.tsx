@@ -221,7 +221,7 @@ export function BookingFlow() {
       </section>
 
       {/* Summary + submit */}
-      <section className="sticky bottom-0 -mx-4 space-y-3 border-t border-court-line bg-court-bg/95 px-4 py-4 backdrop-blur">
+      <section aria-label="Summary" className="space-y-3 rounded-2xl border border-court-line bg-court-card p-4">
         {selectedSlots.length > 0 ? (
           <p className="text-lg">
             <span className="text-court-gray">{formatTime(selectedSlots[0].start, venue.timezone)} to {formatTime(selectedSlots[selectedSlots.length - 1].end, venue.timezone)} · </span>

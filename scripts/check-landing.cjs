@@ -16,7 +16,8 @@ const { chromium } = require('playwright');
       const errors = [];
       p.on('pageerror', (e) => errors.push(e.message));
       p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-      await p.goto('http://localhost:' + (process.env.PORT || 3100) + '' + route, { waitUntil: 'networkidle' });
+      await p.goto('http://localhost:' + (process.env.PORT || 3100) + '' + route, { waitUntil: 'load' });
+      await p.waitForTimeout(2500); // not 'networkidle': the Turnstile widget on /book keeps the network busy
       // Scroll down like a user so scroll-triggered animations run, then wait for them to finish.
       const stickySeen = await p.evaluate(async () => {
         let seen = false;
