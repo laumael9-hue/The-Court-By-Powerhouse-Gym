@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
 import { DemoBanner } from "@/components/landing/DemoBanner";
 import { venue } from "@/config/venue";
+import { MotionProvider } from "@/components/motion/MotionProvider";
+import { ScrollProgress } from "@/components/motion/ScrollProgress";
 import "./globals.css";
 
 // Headline font: matches the logo's fast, slanted feel.
@@ -28,8 +30,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${barlow.variable} ${inter.variable} antialiased`}>
       <body className="min-h-dvh font-sans">
-        <DemoBanner />
-        {children}
+        <MotionProvider>
+          <ScrollProgress />
+          <DemoBanner />
+          {children}
+        </MotionProvider>
       </body>
     </html>
   );

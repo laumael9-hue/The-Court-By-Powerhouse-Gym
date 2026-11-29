@@ -7,6 +7,7 @@ import { OwnerMessage } from "@/components/landing/OwnerMessage";
 import { Location } from "@/components/landing/Location";
 import { Footer } from "@/components/landing/Footer";
 import { BookNowButton } from "@/components/landing/BookNowButton";
+import { StickyBookBar } from "@/components/motion/StickyBookBar";
 
 export default function Home() {
   return (
@@ -26,6 +27,7 @@ export default function Home() {
         </main>
       </div>
       <Footer />
+      <StickyBookBar />
     </>
   );
 }

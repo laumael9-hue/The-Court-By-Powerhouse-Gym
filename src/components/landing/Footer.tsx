@@ -13,7 +13,7 @@ export function Footer() {
           <a className="inline-flex min-h-11 items-center hover:text-white" href={`tel:${venue.phone.replace(/\s/g, "")}`}>{venue.phone}</a>
         </div>
       </div>
-      <p className="px-4 pb-8 text-center text-sm text-court-gray/80">
+      <p className="px-4 pb-24 text-center text-sm text-court-gray/80 sm:pb-8">
         Portfolio demo built by an independent developer. Not affiliated with or endorsed by Powerhouse Gym.
       </p>
     </footer>
