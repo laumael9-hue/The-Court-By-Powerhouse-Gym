@@ -41,3 +41,36 @@ grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema auth to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+
+-- ---------------------------------------------------------------------
+-- Minimal copy of Supabase Storage: buckets, objects and foldername().
+-- Enough to test our bucket settings and storage.objects RLS policies.
+-- ---------------------------------------------------------------------
+create schema if not exists storage;
+create table if not exists storage.buckets (
+  id                 text primary key,              -- bucket name, e.g. 'receipts'
+  name               text not null,
+  public             boolean default false,         -- public = files readable by URL without a key
+  file_size_limit    bigint,                        -- max bytes per file
+  allowed_mime_types text[],                        -- e.g. {image/jpeg,image/png}
+  created_at         timestamptz default now()
+);
+create table if not exists storage.objects (
+  id         uuid primary key default gen_random_uuid(),
+  bucket_id  text references storage.buckets(id),
+  name       text,                                  -- full path inside the bucket, e.g. 'venue/booking/file.jpg'
+  owner      uuid,
+  metadata   jsonb,
+  created_at timestamptz default now()
+);
+alter table storage.objects enable row level security;
+-- Supabase's helper: the folder parts of a path ('a/b/c.jpg' -> {a,b})
+create or replace function storage.foldername(name text) returns text[]
+language plpgsql immutable as $$
+declare parts text[];
+begin
+  select string_to_array(name, '/') into parts;
+  return parts[1:array_length(parts, 1) - 1];
+end $$;
+grant usage on schema storage to anon, authenticated, service_role;
+grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
