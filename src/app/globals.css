@@ -1,26 +1,49 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Brand tokens (sampled from the real logo and court).
+   Tailwind turns each --color-* into classes like bg-court-red, text-court-gray. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-court-bg: #0b0b0c;
+  --color-court-card: #16171a;
+  --color-court-red: #fd010a;
+  --color-court-teal: #01c8e5;
+  --color-court-gray: #abb5b9;
+  --color-court-line: #2a2c31;
+
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-barlow);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-court-bg);
+  color: #ffffff;
+  font-size: 16px; /* body text never below 16px for readability */
+}
+
+/* Headline style from the logo: condensed, extra bold, slanted, uppercase */
+.font-headline {
+  font-family: var(--font-barlow), sans-serif;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+}
+
+/* Thin court-line pattern used as a background accent */
+.court-lines {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 120px 80px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-spin-slow {
+    animation: spin 2.4s linear infinite;
+  }
 }
