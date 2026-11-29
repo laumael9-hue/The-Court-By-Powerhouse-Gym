@@ -1,154 +1,200 @@
 @AGENTS.md
 
-# Master Prompt: The Court by Powerhouse Gym, Booking Site (v1)
+# Master Prompt: Court Booking System (Standard tier) v2.1
+
+Items marked **[Added]** close gaps found in review of v1. Items marked **[v2.1]** are decisions made on 2026-11-29 after v2 was written. Check both first.
+
+## 0. Decisions log [v2.1]
+
+- **Frontend stays Next.js** (App Router, TypeScript) on Vercel, not Vite. The landing page is already live. Next.js follows the same security rule v2 set for Vite: the browser and the Next.js server only ever use the public anon key. Secrets live in Supabase Edge Function secrets.
+- **Double-booking guard:** exclusion constraint on `tstzrange(starts_at, ends_at)` per `court_id` where `is_active` (`btree_gist`). Chosen over the partial unique index because it also catches overlapping slots of different lengths.
+- **Member rate:** a price rule can carry an optional `member_price_per_slot`. Customers tick "member" and type a membership ID; staff check it when approving. No member list is stored.
+- **AI receipt checker:** out of scope for Standard, but it is the **next tier built right after Standard** (portfolio priority: AI Engineer job hunt).
+- **Supabase:** use the "Cebu Court Bookings" organization, not GreenPlace. One project serves all venues.
+- **Local testing:** no Docker in the cloud dev sandbox, so database tests run on local Postgres 16 + pgTAP with a small shim that imitates Supabase's `auth` schema and roles. Migrations are applied to the real project only after local tests pass, and only with the owner's go-ahead.
+- **Powerhouse demo rule (kept from v1):** The Court by Powerhouse Gym is a real business. Until its owner approves: every page shows "Portfolio demo. Not the official Powerhouse Gym booking site.", pages are `noindex`, and the group/tournament photo (real people, including a child) is never used.
 
 ## 1. Engineering rules
 
-- Build one milestone at a time (section 10). Share the plan before starting each one.
-- **Test before calling anything done.** If something fails, report the error plainly.
-- **Ask before anything destructive or hard to undo:** deleting data, changing the production database, deploying publicly.
-- Keep code readable: small files, clear names, comments on anything non-obvious.
-- If there's a simpler, cheaper or safer approach than what's written here, flag it before building.
+- One build step at a time (section 12). Share the plan before starting, and run that step's tests before moving on.
+- Explain each SQL block and comment every line.
+- Flag any simpler or safer approach before starting.
+- Ask before anything destructive: dropping tables, resetting data, changing a live project.
+- All schema changes are SQL migration files in the repo (`supabase/migrations`, Supabase CLI format). No manual edits in the dashboard.
+- Never rely on the frontend for anything security or money related: availability, price, status changes.
+- Secrets live in env files that stay in `.gitignore`. The service role key never reaches the browser or Vercel.
 - Commit after each working step with a clear message.
 
-## 2. The project
+## 2. The product
 
-A booking website for **The Court by Powerhouse Gym**, a single outdoor pickleball court in Cebu, Philippines, lit for night play.
+A multi-tenant court booking system for small venues (pickleball, badminton, basketball) in the Philippines. Multi-tenant means one system and one database serve many venues, with each venue's data kept separate.
 
-- Players book an hourly slot, pay by scanning the venue's QR code (GCash, Maya, bank), and upload proof of payment.
-- The owner checks payments in a dashboard and confirms or rejects each booking.
-- An **AI receipt checker** reads each payment screenshot and flags problems, so the owner only double-checks what's flagged.
+- Customers book court slots without an account, pay by scanning the venue's QR code, and submit a reference number + receipt screenshot.
+- Owners and staff log in, review receipts, and approve or reject bookings.
+- It's sold to venues as the **Standard** package. Demo venues show it to prospects.
 
-**Goal:** replace booking by Messenger with a fast, self-serve booking flow, and cut the owner's manual payment checking. It's built as a portfolio project with a case study at the end.
+**Out of scope for this build:** PayMongo or any payment gateway, AI features (chatbot, receipt checker: next tier, see section 0), SMS, reminders, reports, customer accounts.
 
-**Permission rule:** this uses a real business's name, logo and photos. Until the owner approves:
-- Show a small banner on every page: "Portfolio demo. Not the official Powerhouse Gym booking site."
-- Add `noindex` so search engines don't list it.
-- Don't use the group/tournament photo (it shows real people, including a child). Use the court photo only.
+## 3. Stack
 
-## 3. Unknowns (use placeholders)
-
-All venue facts live in ONE config file (`src/config/venue.ts`). Unconfirmed ones are marked `// PLACEHOLDER`.
-
-**Confirmed by owner (2026-11-29):**
-- Rates: ₱300/hr day, ₱350/hr night. Night runs until closing, including 12 AM to 2 AM.
-- Gym members: ₱250/hr, any time.
-- Closes 2:00 AM.
-
-**Still placeholders:**
-- Address and Google Maps link
-- Opening time (placeholder: 6:00 AM)
-- Night rate start (placeholder: 6 PM)
-- Facebook page link and contact number
-
-## 4. Tech stack
-
-| Tool | Job |
+| Part | Tool |
 |---|---|
-| **Next.js** (App Router, TypeScript) | The website and server code |
-| **Tailwind CSS + shadcn/ui** | Styling and ready-made components |
-| **Supabase** | Postgres database, owner login (Auth), file storage (Storage), scheduled jobs (pg_cron) |
-| **Resend** | Email notifications |
-| **Claude API** (vision + structured output) | AI receipt checker. Check docs.claude.com for the current model name; don't guess it |
-| **Vercel** | Hosting, deploys from GitHub |
-| **GitHub** | Code storage, one commit per finished step |
-| **Vitest** | Tests |
+| Database, owner login, file storage, server functions | **Supabase**: Postgres, Auth (owners/staff only), Storage, Edge Functions, pg_cron |
+| Frontend | **Next.js** (App Router, TypeScript) + Tailwind CSS + shadcn/ui + Motion, on **Vercel** [v2.1]. Talks to Supabase with the public anon key only |
+| Bot protection **[Added]** | Cloudflare Turnstile on the booking form |
+| Tests | pgTAP for database tests (local Postgres 16 in the sandbox, see section 0), Vitest for frontend logic, Playwright smoke check (`scripts/check-landing.cjs`) |
 
-Use the latest stable versions. Secrets go in `.env.local` only, and `.env*` stays in `.gitignore`. Never commit keys.
+Rules:
+- One Supabase project serves ALL venues. Every tenant-owned table has `venue_id`.
+- All times are stored as `timestamptz`. Venue timezone defaults to `'Asia/Manila'`.
+- **[Added] Venue URLs:** path-based (`/v/{slug}`). Subdomains can come later.
+- **[Added] Env vars:** only `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` go into Vercel [v2.1: Next.js names]. Secret keys (service role, Turnstile secret, email API key) live only in Supabase Edge Function secrets.
 
-**Not in this version:** online payment gateways (no PayMongo), player accounts, multiple venues, ratings, clubs, a mobile app.
+## 4. Booking lifecycle (status values)
 
-## 5. Brand and design: sleek, sporty, mobile first
+| Status | Meaning | Slots |
+|---|---|---|
+| `held` | Customer picked slots and reached the payment step | Blocked until `hold_expires_at` |
+| `awaiting_approval` | Customer submitted reference number + receipt | Stay blocked, no expiry |
+| `approved` | Owner confirmed payment | Blocked |
+| `rejected` | Owner rejected | Freed |
+| `expired` | Hold ran out before a receipt was submitted | Freed |
+| `cancelled` | Owner cancelled | Freed |
 
-**Assets** are in `public/brand/`: `the-court-logo-1024.png`, `the-court-logo-512.png`, `favicon-192.png`, `favicon-32.png`, plus the court photo (aerial view).
+Allowed moves: `held → awaiting_approval | expired`, `awaiting_approval → approved | rejected`, `approved → cancelled`. **[Added]** Anything else raises an error.
 
-**Colors** (sampled from the real logo and court):
-- Background: near-black `#0B0B0C`, card surfaces `#16171A`
-- Brand red: `#FD010A` (main buttons, key highlights)
-- Court teal: `#01C8E5` (use sparingly: "available" slots, small accents)
-- Court gray: `#ABB5B9` (secondary text, borders)
-- White `#FFFFFF` for headings
+## 5. Tables
 
-**Type:** headlines in **Barlow Condensed**, ExtraBold Italic, uppercase. Body text in **Inter**. Both via `next/font`.
+**venues**
+`id uuid pk, slug text unique, name, timezone default 'Asia/Manila', open_hour int, close_hour int, slot_minutes int default 60, hold_minutes int default 30 check (hold_minutes between 15 and 60), payment_qr_path text, alert_email text, is_active bool, created_at`
+- **[Added]** `logo_path text` (from the `venue-assets` bucket) and `booking_code_prefix text` (e.g. `'DC'`, used in booking codes).
+- **[v2.1]** `close_hour` may be greater than 24 for venues open past midnight (e.g. 26 = 2:00 AM next day). The Court by Powerhouse Gym closes at 2:00 AM.
 
-**Details:** thin court-line graphics as background accents, red speed-line swooshes, a red pickleball icon for loading states and the "Book now" button. Big touch targets. Good contrast, body at least 16px.
+**venue_members**
+`venue_id fk, user_id fk → auth.users, role text check in ('owner','staff'), pk (venue_id, user_id)`
 
-**Owner-facing message on the landing page:** "No more 'available pa ba?' messages at 11 PM."
+**courts**
+`id uuid pk, venue_id fk, name, is_active bool, sort_order int`
 
-## 6. How booking works
+**price_rules**
+`id, venue_id fk, court_id fk nullable (null = all courts), days_of_week int[], start_hour int, end_hour int, price_per_slot numeric(10,2)`
+- **[Added]** A court-specific rule beats an all-courts rule. If no rule matches a slot, `create_booking` refuses it with a clear error instead of charging ₱0.
+- **[v2.1]** `member_price_per_slot numeric(10,2) nullable`. Null means no member discount for that rule.
 
-Players book as **guests** (name, mobile number, email). No account needed. They get a private status link.
+**bookings**
+`id uuid pk, venue_id fk, court_id fk, code text unique (short, e.g. 'DC-7K2Q'), customer_name, customer_phone, customer_email nullable, amount numeric(10,2) (price snapshot at booking time), status text check (section 4 values), hold_expires_at timestamptz, reference_no text nullable, receipt_path text nullable, access_token_hash text, submitted_at, decided_at, decided_by uuid nullable, created_at`
+- **[Added]** `reject_reason text nullable`. Required when rejecting.
+- **[Added]** Unique `(venue_id, reference_no)` where status is not `rejected`, `expired` or `cancelled`, so the same receipt can't be reused.
+- **[Added]** Validate `customer_phone` as a PH mobile number (`09XXXXXXXXX` or `+639XXXXXXXXX`), normalized to `+63` format.
+- **[v2.1]** `is_member bool default false, member_id text nullable`. `member_id` is required when `is_member` is true.
 
-**Gym member rate:** a player can tick "I'm a Powerhouse Gym member" and must type their membership ID. They pay the member rate. The owner sees the member ID next to the booking and checks it when confirming. If it's not valid, the owner rejects with a reason. No member list is stored in this version.
+**booking_slots**
+`id, booking_id fk, venue_id fk, court_id fk, starts_at timestamptz, ends_at timestamptz, is_active bool default true`
 
-**Booking statuses:**
-- `held`: slot reserved for 15 minutes while the player pays (owner can change the hold time)
-- `pending_verification`: proof uploaded, waiting for the owner
-- `confirmed`: owner approved
-- `rejected`: owner rejected (reason shown to the player)
-- `expired`: hold ran out with no proof
-- `cancelled`: cancelled by owner
+Add indexes for the common lookups: bookings by `(venue_id, status)`, slots by `(court_id, starts_at)`.
 
-**Player flow:**
-1. Pick a date and an open slot (1 hour minimum, can book back-to-back hours)
-2. Enter name, mobile, email → slot becomes `held` for 15 minutes, with a visible countdown
-3. See the venue's QR codes and the exact amount to pay
-4. Pay in their own app, then upload the screenshot and type the reference number
-5. Status becomes `pending_verification`. They get an email: "Proof received"
-6. Owner confirms → `confirmed` + email. Owner rejects → `rejected` + email with the reason
+## 6. Double-booking protection (required, enforced in the database)
 
-**Time zone:** everything in `Asia/Manila`. Store timestamps as `timestamptz`.
+- **[v2.1] Exclusion constraint** on `booking_slots`: no two rows with the same `court_id` and overlapping `tstzrange(starts_at, ends_at)` where `is_active` (`btree_gist`).
+- When a booking becomes `rejected`, `expired` or `cancelled`, set its `booking_slots.is_active = false` in the same transaction.
+- Never rely on the frontend to prevent double bookings.
 
-## 7. Database (Supabase Postgres)
+## 7. Database functions (Postgres RPC, `security definer`, `search_path` set explicitly)
 
-Tables:
-- `venue_settings`: hourly rates, night rate start time, opening hours, hold minutes, slot length
-- `payment_methods`: label, account name, account number (last 4 shown only), `qr_image_path`, `is_active`, sort order
-- `bookings`: id, `start_at`, `end_at`, customer name/mobile/email, amount, status, `hold_expires_at`, `reference_number`, `proof_image_path`, `ai_check` (jsonb), `reject_reason`, `access_token`, timestamps
-- `blocked_slots`: start, end, reason
+**create_booking(venue_slug, court_id, slot_starts timestamptz[], name, phone, email, is_member, member_id)** [v2.1: member args]
+- First expires stale holds for that court.
+- Validates: venue and court active, slots inside open hours, not in the past, aligned to `slot_minutes`.
+- **[Added]** Validates slots are consecutive, max 4 slots per booking, and at most 2 active `held` bookings per phone number per venue.
+- Calculates the amount from `price_rules` server-side (member price when `is_member` and the rule has one). Never trust a price from the client.
+- Inserts the booking (status `held`, `hold_expires_at = now() + hold_minutes`) and its slots in one transaction.
+- On overlap (exclusion violation), return a clear "slot taken" error.
+- Returns booking id, code, amount, hold_expires_at, and a one-time access token (store only its hash).
 
-**Rules that must never break:**
-- **No double bookings.** Postgres exclusion constraint on the time range using `btree_gist`, applied only to `held`, `pending_verification` and `confirmed`. Blocked slots must also prevent booking.
-- **Reference numbers are unique** across all non-rejected bookings.
-- **Expired holds release the slot.** pg_cron marks overdue `held` bookings `expired` every minute, and the booking action also expires stale holds before checking availability.
+**submit_receipt(booking_id, access_token, reference_no, receipt_path)**
+- Checks the token hash, status = `held`, and that the hold hasn't expired.
+- Sets status `awaiting_approval`, `submitted_at = now()`.
+- **[Added]** Callable only by the `upload-receipt` Edge Function (service role). Checks that `receipt_path` starts with `{venue_id}/{booking_id}/`.
 
-**Security:**
-- Row Level Security on every table.
-- Guests never read `bookings` directly; guest actions go through server code that checks `access_token`.
-- Only the logged-in owner sees the dashboard and all bookings.
-- Storage: `qr-codes` bucket public; `payment-proofs` bucket **private**, viewed via short-lived signed links.
-- Uploads: jpg, png, webp only, max 5 MB.
+**get_availability(venue_slug, date)**
+- Public. Returns only court_id + taken start times. No customer data.
 
-## 8. Owner dashboard (`/admin`, login required)
+**get_booking_status(booking_id, access_token) [Added]**
+- Public with the token. Returns code, status, slots, amount, hold_expires_at, reject_reason.
 
-- **Today:** timeline of the day's bookings and blocked slots
-- **To verify:** `pending_verification` bookings with screenshot, reference number, AI badge (green/yellow/red + reasons), Confirm / Reject (reject requires a reason)
-- **Calendar:** see and block slots on any date
-- **Settings:** rates, hours, hold minutes, upload/replace/reorder/hide QR codes
+**decide_booking(booking_id, decision 'approve' | 'reject', reason)**
+- The caller must be a member of the booking's venue. Only from `awaiting_approval`. Reject frees the slots and requires a reason **[Added]**.
 
-## 9. AI receipt checker
+**cancel_booking(booking_id, reason) [Added]**
+- Venue members only. Only from `approved`. Frees the slots.
 
-1. Server sends the image to the Claude API.
-2. Claude returns structured JSON only: `payment_app`, `amount`, `reference_number`, `paid_at`, `recipient_name`, `recipient_number_last4`, `confidence` (0 to 1), `is_payment_receipt`.
-3. Our code (not the AI) compares: amount, reference number, payment time after booking creation, recipient matches an active payment method, reference not already used.
-4. Save to `bookings.ai_check` with verdict green / yellow / red plus plain-English reasons.
+**expire_holds()**
+- Marks `held` bookings past `hold_expires_at` as `expired` and frees their slots. Scheduled every minute with pg_cron.
 
-**Rules:** AI never confirms or rejects. API failure → "Not checked", booking still works. Prompt and comparison logic in their own files. Tests for comparison logic; fixture screenshots in `tests/fixtures/receipts/`. Spending limit on the API key.
+## 8. Row Level Security (enable on EVERY table)
 
-## 10. Milestones
+- Anonymous users: no direct SELECT/INSERT/UPDATE on `bookings` or `booking_slots`. RPCs only.
+- The public can read active venues, courts and price_rules (non-sensitive fields only; expose via a view if needed).
+- Owners/staff: SELECT/UPDATE only rows where `venue_id` is in their `venue_members` rows.
+- Helper function `is_venue_member(venue_id)` for reuse in policies.
+- **[Added]** Status changes happen only through the RPCs. Members can't UPDATE `status` directly.
 
-1. **Design + landing page live on Vercel.**
-2. **Database + schedule + booking with 15-minute holds.** Test proves no double booking; expired hold frees the slot.
-3. **QR payment + proof upload + owner Confirm/Reject.**
-4. **Owner dashboard + emails.**
-5. **AI receipt checker.**
-6. **Case study.**
+## 9. Storage
 
-## 11. Definition of done
+- Bucket `receipts` is **private**. Path: `{venue_id}/{booking_id}/{filename}`.
+- Customer uploads go through an Edge Function that verifies the booking access token, checks the file type (images only) and size (max 5 MB), then uploads with the service role.
+- Owners read receipts via signed URLs, only for their own venue.
+- Bucket `venue-assets` holds logos and payment QR codes (public read). Only venue members can write to their own venue's folder **[Added]**.
+- Compress images in the browser before upload.
 
-- Live on Vercel, works well on mobile
-- No double bookings possible (proven by a test)
-- Full player and owner flows work end to end
-- AI checker works and fails safely
-- No secrets in the repo; RLS on every table
-- README + case study ready
+## 10. Edge Functions
+
+- **upload-receipt:** verify the token, validate the file, upload to `receipts`, then call `submit_receipt`. **[Added]** If `submit_receipt` fails, delete the uploaded file. Protected by Turnstile.
+- **notify-owner:** emails `alert_email` when a booking moves to `awaiting_approval` (Resend). If the email fails, the booking still succeeds; log the error.
+
+## 11. Frontend
+
+Customer pages (no login):
+- `/v/{slug}`: venue page with logo, courts, rates, hours, and a date picker showing open slots from `get_availability`
+- Booking form: pick consecutive slots, enter name/phone/email (+ member checkbox and ID), Turnstile check → `create_booking`
+- Payment page: venue QR code, exact amount, live countdown to `hold_expires_at`, reference number + receipt upload
+- Status page (`/b/{code}?t={token}`): uses `get_booking_status`
+
+Owner pages (Supabase Auth login):
+- **To review:** `awaiting_approval` bookings with receipt image, reference number, member ID if any, the pending age, Approve / Reject (with reason)
+- **Schedule:** day view per court
+- **Settings:** hours, slot length, hold minutes, price rules, QR code and logo upload
+
+Design: sleek, sporty, mobile first. Dark base (`#0B0B0C`), brand red `#FD010A`, court teal `#01C8E5` sparingly, gray `#ABB5B9`. Barlow Condensed ExtraBold Italic uppercase headlines, Inter body (16px+). Big touch targets (44px+). Motion animations respect reduce-motion. Each venue's logo appears on its pages.
+
+## 12. Build order
+
+1. Schema, indexes, constraints (migrations)
+2. RLS policies + helper function + tenant separation tests
+3. `create_booking`, `get_availability`, `expire_holds` + pg_cron
+4. `submit_receipt` + `upload-receipt` Edge Function + storage policies
+5. Owner auth + `decide_booking` + `cancel_booking`
+6. `notify-owner` email
+7. Seed data: 3 fake demo venues with courts and price rules
+8. **[Added]** Customer pages
+9. **[Added]** Owner pages
+10. **[Added]** Deploy to Vercel, end-to-end test on a real phone
+
+## 13. Required tests
+
+1. Two customers booking the same court and hour at the same time: exactly one succeeds.
+2. The owner of venue A cannot read, update or see receipts of venue B.
+3. An anonymous user cannot read bookings or customer data directly.
+4. A hold past its expiry is expired, and the slot becomes bookable again.
+5. `submit_receipt` fails with a wrong token or after expiry.
+6. The price is calculated server-side even if the client sends a different amount.
+7. Approve/reject only works from `awaiting_approval`.
+8. **[Added]** The same reference number can't be used twice at one venue.
+9. **[Added]** A `receipt_path` outside the booking's own folder is refused.
+10. **[Added]** One phone number can't hold more than 2 bookings at once.
+
+## 14. Open questions (decide before the related step)
+
+- **Stuck approvals:** `awaiting_approval` never expires. Show the age of each pending booking in the dashboard. Auto-reminders wait for a later tier.
+- **One QR or several:** `venues.payment_qr_path` allows one QR code. Many venues accept GCash and Maya. Is one enough for Standard?
+- **[v2.1] Site root:** what does `/` become? Today it's the Powerhouse landing page. Options: a product page selling Standard to venues, or redirect to the Powerhouse demo at `/v/the-court`. Decide before step 8.
+- **Later tiers:** PayMongo checkout, the AI receipt checker (next), SMS, reminders and reports.
