@@ -28,7 +28,7 @@ export function Hero() {
         <SpeedLines className="mt-3 h-4 w-48 sm:w-72" />
         <p className="mt-4 max-w-md text-lg text-white/85">
           Book the court in under a minute. Pick a slot, pay by QR, done. Open {formatHour(venue.openHour)} to{" "}
-          {formatHour(venue.closeHour)}, from {formatPeso(venue.dayRate)}/hr.
+          {formatHour(venue.closeHour)}, from {formatPeso(venue.dayRate)}/hr ({formatPeso(venue.memberRate)} for gym members).
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <BookNowButton className="w-full sm:w-auto" />

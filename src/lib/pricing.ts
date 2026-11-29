@@ -1,8 +1,14 @@
 import { venue } from "@/config/venue";
 
-/** Price in pesos for a 1-hour slot that starts at `hour` (0-23, Manila time). */
+/**
+ * Regular (non-member) price in pesos for a 1-hour slot starting at `hour`, Manila time.
+ * Accepts 0-23 or past-midnight hours (24 = 12 MN, 25 = 1 AM).
+ * Night rate runs from nightStartHour until closing, including the hours after midnight.
+ */
 export function getHourlyRate(hour: number): number {
-  return hour >= venue.nightStartHour ? venue.nightRate : venue.dayRate;
+  const h = hour % 24;
+  const isNight = h >= venue.nightStartHour || h < venue.openHour; // after midnight counts as night
+  return isNight ? venue.nightRate : venue.dayRate;
 }
 
 /**

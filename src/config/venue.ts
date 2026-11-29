@@ -11,11 +11,12 @@ export const venue = {
   facebookUrl: "https://facebook.com/", // PLACEHOLDER
   phone: "+63 900 000 0000", // PLACEHOLDER
 
-  // Hours use a 0-24 clock. 24 means midnight at the end of the day.
+  // Hours count past midnight so a late close stays simple: 24 = 12 MN, 26 = 2 AM next day.
   openHour: 6, // PLACEHOLDER: 6:00 AM
-  closeHour: 24, // PLACEHOLDER: 12:00 MN
+  closeHour: 26, // Confirmed by owner: closes 2:00 AM
 
-  dayRate: 400, // PLACEHOLDER: ₱ per hour
-  nightRate: 500, // PLACEHOLDER: ₱ per hour
-  nightStartHour: 18, // PLACEHOLDER: night rate starts at 6 PM
+  dayRate: 300, // Confirmed by owner: ₱ per hour, morning/day
+  nightRate: 350, // Confirmed by owner: ₱ per hour, night
+  nightStartHour: 18, // PLACEHOLDER: night rate assumed to start at 6 PM
+  memberRate: 250, // Confirmed by owner: ₱ per hour for Powerhouse Gym members, any time
 } as const;
