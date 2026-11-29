@@ -12,6 +12,8 @@ Items marked **[Added]** close gaps found in review of v1. Items marked **[v2.1]
 - **AI receipt checker:** out of scope for Standard, but it is the **next tier built right after Standard** (portfolio priority: AI Engineer job hunt).
 - **Supabase:** org "Cebu Demo Court Bookings" (free plan), project `cebu-court-bookings`, ref `oifugcvzuneiwqnojwza`, region Singapore (ap-southeast-1), Postgres 17. One project serves all venues. Step 1 schema applied 2026-11-29.
 - **Local testing:** no Docker in the cloud dev sandbox, so database tests run on local Postgres 16 + pgTAP with a small shim that imitates Supabase's `auth` schema and roles. Migrations are applied to the real project only after local tests pass, and only with the owner's go-ahead.
+- **Step 2 access calls (2026-11-29):** only owners edit venue settings, courts and price rules (staff read + review). Nobody updates bookings directly, including owners; all changes go through RPCs. `alert_email` and `access_token_hash` are hidden at column level (owners read the email via `get_venue_alert_email`). Venue membership is managed by the platform admin (service role) for now. Policy helpers live in the non-API `private` schema.
+- **Migrations on the live project** are applied through the Supabase MCP, which records its own version timestamps. Before ever using `supabase db push`, run `supabase migration repair` so the history matches `supabase/migrations/`.
 - **Powerhouse demo rule (kept from v1):** The Court by Powerhouse Gym is a real business. Until its owner approves: every page shows "Portfolio demo. Not the official Powerhouse Gym booking site.", pages are `noindex`, and the group/tournament photo (real people, including a child) is never used.
 
 ## 1. Engineering rules
