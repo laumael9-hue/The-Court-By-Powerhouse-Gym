@@ -5,7 +5,6 @@
 // Leaves test bookings named "E2E Player" behind: delete them afterwards (see CLAUDE.md).
 const { chromium } = require("playwright");
 const path = require("path");
-const fs = require("fs");
 
 const BASE = process.env.BASE_URL || "http://localhost:" + (process.env.PORT || 3100); // BASE_URL=https://... to test the live site
 const OUT = path.resolve(__dirname, "../docs/screenshots");
@@ -83,9 +82,9 @@ const RECEIPT = process.argv[2]; // path to a JPEG to upload
   await notFound.waitFor({ timeout: 20000 });
   step("wrong token -> " + (await notFound.innerText()));
 
-  const headers = (await (await fetch(url)).headers.get("referrer-policy"));
-  step("Referrer-Policy on /b/: " + headers);
+  // Read the header through the browser (Node's own fetch ignores the dev container's proxy)
+  const policy = await page.evaluate(async (u) => (await fetch(u)).headers.get("referrer-policy"), url);
+  step("Referrer-Policy on /b/: " + policy);
   console.log(errors.length ? "PAGE ERRORS: " + errors.join(" | ") : "no page errors");
   await browser.close();
-  fs.existsSync(OUT);
 })().catch((e) => { console.error("E2E FAILED:", e.message); process.exit(1); });
