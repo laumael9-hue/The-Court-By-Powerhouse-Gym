@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch();
-  const out = '" + require("path").resolve(__dirname, "../docs/screenshots") + "';
+  const out = require('path').resolve(__dirname, '../docs/screenshots');
   let ok = true;
   for (const [name, vp] of [['phone', { width: 375, height: 812 }], ['desktop', { width: 1280, height: 800 }]]) {
     const p = await b.newPage({ viewport: vp, deviceScaleFactor: 2 });
