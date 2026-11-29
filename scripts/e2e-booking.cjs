@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const path = require("path");
 const fs = require("fs");
 
-const BASE = "http://localhost:" + (process.env.PORT || 3100);
+const BASE = process.env.BASE_URL || "http://localhost:" + (process.env.PORT || 3100); // BASE_URL=https://... to test the live site
 const OUT = path.resolve(__dirname, "../docs/screenshots");
 const RECEIPT = process.argv[2]; // path to a JPEG to upload
 
