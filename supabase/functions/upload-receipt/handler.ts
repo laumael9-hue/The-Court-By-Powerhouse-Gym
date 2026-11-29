@@ -28,6 +28,8 @@ export type Deps = {
   now?: () => Date;
   newId?: () => string;
   log?: (msg: string, extra?: unknown) => void;
+  /** Step 6: email the venue owner after a receipt is saved. Failures are logged, never shown to the customer. */
+  notifyOwner?: (bookingId: string) => Promise<void>;
 };
 
 // The site calls this from the browser, so it must answer CORS checks.
@@ -100,6 +102,15 @@ export function createHandler(deps: Deps) {
         log("upload-receipt: could not delete orphaned receipt", { path, err });
       }
       return fail(result.code ?? "INTERNAL");
+    }
+
+    // 7. Tell the owner. The booking is already saved, so an email problem must not fail the request.
+    if (deps.notifyOwner) {
+      try {
+        await deps.notifyOwner(bookingId);
+      } catch (err) {
+        log("upload-receipt: owner alert failed", { bookingId, err: String(err) });
+      }
     }
 
     return json(200, { status: result.status, submitted_at: result.submittedAt });

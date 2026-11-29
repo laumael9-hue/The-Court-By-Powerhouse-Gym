@@ -159,3 +159,42 @@ Deno.test("CORS preflight and wrong method", async () => {
   assertEquals(pre.headers.get("Access-Control-Allow-Origin"), "*");
   assertEquals((await handlerWith(backend)(new Request("http://local", { method: "GET" }))).status, 405);
 });
+
+// ---------------------------------------------------------------------
+// Step 6: owner alert after a successful upload
+// ---------------------------------------------------------------------
+Deno.test("after a successful upload, the owner alert is sent once for that booking", async () => {
+  const { backend } = fakeBackend();
+  const notified: string[] = [];
+  const handle = createHandler({
+    backend, turnstileSecret: "s", fetchFn: turnstileOk, now: () => NOW, newId: () => "fixed-id", log: () => {},
+    notifyOwner: async (id) => { notified.push(id); },
+  });
+  assertEquals((await handle(request())).status, 200);
+  assertEquals(notified, [BOOKING_ID]);
+});
+
+Deno.test("if the owner alert fails, the customer still gets success (booking is saved)", async () => {
+  const { backend } = fakeBackend();
+  const logs: string[] = [];
+  const handle = createHandler({
+    backend, turnstileSecret: "s", fetchFn: turnstileOk, now: () => NOW, newId: () => "fixed-id",
+    log: (msg) => { logs.push(msg); },
+    notifyOwner: () => Promise.reject(new Error("Resend is down")),
+  });
+  const res = await handle(request());
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).status, "awaiting_approval");
+  assertEquals(logs.some((m) => m.includes("owner alert failed")), true, "the failure is logged");
+});
+
+Deno.test("no owner alert when the upload is refused", async () => {
+  const { backend } = fakeBackend({ submitCode: "CB008" });
+  const notified: string[] = [];
+  const handle = createHandler({
+    backend, turnstileSecret: "s", fetchFn: turnstileOk, now: () => NOW, newId: () => "fixed-id", log: () => {},
+    notifyOwner: async (id) => { notified.push(id); },
+  });
+  assertEquals((await handle(request())).status, 409);
+  assertEquals(notified, []);
+});
