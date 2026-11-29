@@ -42,3 +42,6 @@ next-env.d.ts
 
 # superpowers scratch
 /.superpowers/
+
+# local Postgres test cluster
+/.pgdata/

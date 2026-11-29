@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db": "bash scripts/db-test.sh"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
