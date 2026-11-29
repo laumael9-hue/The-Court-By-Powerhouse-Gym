@@ -449,6 +449,12 @@
     }
   },
 
+  // Per-function settings. upload-receipt authorizes each request itself (booking token +
+  // Turnstile), so Supabase's built-in JWT check is off: the new publishable keys aren't JWTs.
+  "functions": {
+    "upload-receipt": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
