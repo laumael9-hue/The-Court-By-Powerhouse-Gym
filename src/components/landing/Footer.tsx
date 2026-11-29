@@ -9,8 +9,8 @@ export function Footer() {
           <p className="mt-1">{venue.city}</p>
         </div>
         <div className="flex flex-col gap-1 sm:items-end">
-          <a className="py-2 hover:text-white" href={venue.facebookUrl} target="_blank" rel="noopener noreferrer">Facebook</a>
-          <a className="py-2 hover:text-white" href={`tel:${venue.phone.replace(/\s/g, "")}`}>{venue.phone}</a>
+          <a className="inline-flex min-h-11 items-center hover:text-white" href={venue.facebookUrl} target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a className="inline-flex min-h-11 items-center hover:text-white" href={`tel:${venue.phone.replace(/\s/g, "")}`}>{venue.phone}</a>
         </div>
       </div>
       <p className="px-4 pb-8 text-center text-sm text-court-gray/80">
