@@ -128,7 +128,7 @@ select is(
   (select array_agg(a.n order by a.o) from pg_proc p,
      unnest(p.proargnames, p.proargmodes::text[]) with ordinality as a(n, m, o)
    where p.proname = 'get_booking_status' and a.m = 't'),
-  array['code','status','amount','hold_expires_at','reject_reason','venue_slug','venue_name','court_name','slots'],
+  array['code','status','amount','hold_expires_at','reject_reason','cancel_reason','venue_slug','venue_name','court_name','slots'],
   'status returns no phone, name, email or token');
 
 -- ---------------------------------------------------------------------
