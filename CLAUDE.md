@@ -199,4 +199,5 @@ Design: sleek, sporty, mobile first. Dark base (`#0B0B0C`), brand red `#FD010A`,
 - **Stuck approvals:** `awaiting_approval` never expires. Show the age of each pending booking in the dashboard. Auto-reminders wait for a later tier.
 - **One QR or several:** `venues.payment_qr_path` allows one QR code. Many venues accept GCash and Maya. Is one enough for Standard?
 - **[v2.1] Site root:** what does `/` become? Today it's the Powerhouse landing page. Options: a product page selling Standard to venues, or redirect to the Powerhouse demo at `/v/the-court`. Decide before step 8.
+- **[v2.1] Turnstile gap (decide before step 8):** `create_booking` is callable by anon straight from the API, so a bot can skip the website's Turnstile check and hold slots with random phone numbers. Recommended fix: a `create-booking` Edge Function verifies the Turnstile token, then calls `create_booking` with the service role, and `create_booking` is revoked from anon/authenticated. Until then, the 2-holds-per-phone limit is the only brake.
 - **Later tiers:** PayMongo checkout, the AI receipt checker (next), SMS, reminders and reports.
