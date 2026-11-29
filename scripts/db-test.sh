@@ -22,6 +22,13 @@ if [ ! -f "$DATA/PG_VERSION" ]; then
   as_pg "$PGBIN/initdb -D '$DATA' -A trust -U postgres" > /dev/null
 fi
 
+# pg_cron must be preloaded and pointed at the test database (Supabase does this for us).
+CONF="$DATA/postgresql.conf"
+if ! grep -q "^shared_preload_libraries = 'pg_cron'" "$CONF"; then
+  as_pg "printf \"\nshared_preload_libraries = 'pg_cron'\ncron.database_name = '$DB'\ncron.timezone = 'UTC'\n\" >> '$CONF'"
+  as_pg "$PGBIN/pg_ctl -D '$DATA' status" > /dev/null 2>&1 && as_pg "$PGBIN/pg_ctl -D '$DATA' -m fast -w stop" > /dev/null
+fi
+
 # Start the server if it isn't running (socket lives inside .pgdata, not /tmp).
 if ! as_pg "$PGBIN/pg_ctl -D '$DATA' status" > /dev/null 2>&1; then
   as_pg "$PGBIN/pg_ctl -D '$DATA' -o \"-p $PORT -k '$DATA'\" -l '$DATA/server.log' -w start" > /dev/null
@@ -41,3 +48,6 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
 done
 
 pg_prove -h "$DATA" -p $PORT -U postgres -d $DB "$ROOT"/supabase/tests/database/*.test.sql
+
+# Real concurrency: separate connections racing for the same slot (pgTAP runs in one connection).
+bash "$ROOT/scripts/db-concurrency-test.sh" "$DATA" "$PORT" "$DB"
