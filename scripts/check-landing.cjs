@@ -1,5 +1,8 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- plain Node script, CommonJS on purpose */
 // Phone + desktop smoke check. Run: npm run build && npx next start -p 3100, then node scripts/check-landing.cjs
 // Fails if the demo banner, noindex, styles or 44px tap targets are missing, or the page scrolls sideways.
+// Uses the Playwright + Chromium preinstalled globally in the dev container (not a devDependency,
+// because a second Playwright version would not find that browser).
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch();
@@ -25,4 +28,5 @@ const { chromium } = require('playwright');
   }
   await b.close();
   console.log(ok ? 'ALL CHECKS PASS' : 'CHECKS FAILED');
+  process.exitCode = ok ? 0 : 1; // non-zero so CI or scripts can catch a failure
 })();
