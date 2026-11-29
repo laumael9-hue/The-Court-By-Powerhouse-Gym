@@ -2,7 +2,7 @@
 // through `Backend`, so tests can swap in fakes (see handler.test.ts).
 import {
   detectImage, errorFor, isUuid, isValidReference, MAX_RECEIPT_BYTES, sha256Hex, verifyTurnstile,
-} from "./lib.ts";
+} from "../_shared/lib.ts";
 
 export type BookingRow = {
   id: string;

@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:db": "bash scripts/db-test.sh",
-    "test:edge": "npx -y deno check --config supabase/functions/upload-receipt/deno.json supabase/functions/upload-receipt/index.ts && npx -y deno test --no-prompt --config supabase/functions/upload-receipt/deno.json supabase/functions/upload-receipt"
+    "test:edge": "npx -y deno check --config supabase/functions/deno.json supabase/functions/upload-receipt/index.ts supabase/functions/create-booking/index.ts && npx -y deno test --no-prompt --config supabase/functions/deno.json supabase/functions"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

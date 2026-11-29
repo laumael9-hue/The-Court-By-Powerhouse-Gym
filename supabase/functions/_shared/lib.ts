@@ -1,5 +1,5 @@
-// Pure helpers for the upload-receipt Edge Function. No network or database
-// access here, so everything can be unit-tested with `deno test`.
+// Pure helpers shared by the Edge Functions (upload-receipt, create-booking).
+// No network or database access here, so everything can be unit-tested with `deno test`.
 
 /** Largest receipt we accept: 5 MB (the receipts bucket enforces the same limit). */
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
@@ -77,6 +77,14 @@ const ERRORS: Record<string, Omit<ApiError, "code">> = {
   CB008:                    { status: 409, message: "That reference number was already used. Please check your receipt." },
   CB009:                    { status: 400, message: "We couldn't save your receipt. Please try again." },
   CB010:                    { status: 400, message: "Please enter the reference number exactly as shown on your receipt." },
+  // create-booking
+  CB001:                    { status: 409, message: "Sorry, that time was just taken. Please pick another slot." },
+  CB002:                    { status: 400, message: "That time can't be booked. Please pick 1 to 4 back-to-back hours within opening hours." },
+  CB003:                    { status: 404, message: "That court isn't available for booking." },
+  CB004:                    { status: 429, message: "This mobile number already has 2 bookings waiting for payment. Please pay or release one first." },
+  CB005:                    { status: 400, message: "No price is set for that time yet. Please contact the venue." },
+  "22023":                  { status: 400, message: "Please enter a valid PH mobile number, like 0917 123 4567." },
+  "23514":                  { status: 400, message: "Please check your name and email." },
 };
 
 export function errorFor(code: string | undefined): ApiError {

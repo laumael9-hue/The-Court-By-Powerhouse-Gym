@@ -2,7 +2,7 @@
 // Run: npm run test:edge
 import { assertEquals } from "jsr:@std/assert@1";
 import { type Backend, type BookingRow, createHandler } from "./handler.ts";
-import { MAX_RECEIPT_BYTES, sha256Hex } from "./lib.ts";
+import { MAX_RECEIPT_BYTES, sha256Hex } from "../_shared/lib.ts";
 
 const TOKEN = "a".repeat(64);
 const BOOKING_ID = "3f2b1c4d-1111-4222-8333-444455556666";
