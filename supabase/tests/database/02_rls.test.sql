@@ -6,7 +6,7 @@
 -- Runs inside a transaction that is rolled back.
 -- =====================================================================
 begin;
-select plan(35);
+select plan(37);
 
 -- ---------------------------------------------------------------------
 -- Fixture (created as the superuser, which bypasses RLS)
@@ -53,6 +53,23 @@ insert into booking_slots (booking_id, venue_id, court_id, starts_at, ends_at) v
   ('00000000-0000-0000-0000-0000000000a2', 'a0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', '2030-01-05 09:00+08', '2030-01-05 10:00+08'),
   ('00000000-0000-0000-0000-0000000000b1', 'b0000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', '2030-01-05 08:00+08', '2030-01-05 09:00+08');
 
+-- Policy helpers live in a private schema, so they are not exposed as API endpoints
+select is(
+  (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in ('is_venue_member', 'is_venue_owner')),
+  0, 'policy helper functions are not in the public (API-exposed) schema');
+
+-- Every foreign key has an index starting with its columns (Supabase performance advisor rule)
+select is(
+  (select count(*)::int from pg_constraint c
+    where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+      and not exists (
+        select 1 from pg_index i
+        where i.indrelid = c.conrelid
+          and (i.indkey::int2[])[0:array_length(c.conkey, 1) - 1] @> c.conkey
+          and (i.indkey::int2[])[0:array_length(c.conkey, 1) - 1] <@ c.conkey)),
+  0, 'every foreign key has a covering index');
+
 -- Every public table must have at least one policy (otherwise RLS = locked forever)
 select is(
   (select count(*)::int from pg_tables t where t.schemaname = 'public'
@@ -98,8 +115,8 @@ select is((select count(*)::int from courts), 3,
   'owner A sees its own hidden court too (A1, A2) plus B''s public court');
 select is((select count(*)::int from venue_members), 2, 'owner A sees only venue A''s team (owner + staff)');
 select is((select count(*)::int from venues), 2, 'owner A does not see inactive venue C');
-select ok(public.is_venue_member('a0000000-0000-0000-0000-000000000001'), 'is_venue_member: owner A is in venue A');
-select ok(not public.is_venue_member('b0000000-0000-0000-0000-000000000001'), 'is_venue_member: owner A is not in venue B');
+select ok(private.is_venue_member('a0000000-0000-0000-0000-000000000001'), 'is_venue_member: owner A is in venue A');
+select ok(not private.is_venue_member('b0000000-0000-0000-0000-000000000001'), 'is_venue_member: owner A is not in venue B');
 
 -- Settings: owner A can edit own venue, not B
 update venues set hold_minutes = 20 where id = 'a0000000-0000-0000-0000-000000000001';
