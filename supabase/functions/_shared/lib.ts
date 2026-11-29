@@ -66,11 +66,11 @@ export type ApiError = { status: number; code: string; message: string };
 
 /** Friendly message + HTTP status for each error code the customer might hit. */
 const ERRORS: Record<string, Omit<ApiError, "code">> = {
-  BAD_REQUEST:              { status: 400, message: "Something is missing. Please fill in every field and attach your receipt." },
+  BAD_REQUEST:              { status: 400, message: "Something is missing. Please fill in every field and try again." },
   FILE_TOO_LARGE:           { status: 413, message: "That image is over 5 MB. Please send a smaller screenshot." },
   FILE_TYPE:                { status: 415, message: "Please upload a JPG, PNG or WebP screenshot of your receipt." },
   BOT_CHECK_FAILED:         { status: 403, message: "We couldn't confirm you're human. Please refresh the page and try again." },
-  BOT_CHECK_NOT_CONFIGURED: { status: 503, message: "Uploads are switched off right now. Please contact the venue." },
+  BOT_CHECK_NOT_CONFIGURED: { status: 503, message: "Online booking is switched off right now. Please contact the venue." },
   UPLOAD_FAILED:            { status: 502, message: "We couldn't save your receipt. Please try again." },
   CB006:                    { status: 404, message: "We couldn't find that booking. Please use the link from your booking." },
   CB007:                    { status: 409, message: "This booking is no longer waiting for payment. If your hold ran out, please book again." },
