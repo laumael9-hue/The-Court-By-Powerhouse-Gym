@@ -170,7 +170,7 @@ select is(
 -- ---------------------------------------------------------------------
 set local role anon;
 select is(pg_temp.try_book('d1000000-0000-0000-0000-000000000001', array['2030-01-11 10:00+08']::timestamptz[], '09170000007'),
-  'ok', 'a visitor (anon) can create a booking through the function');
+  '42501', 'since step 8, visitors cannot call create_booking directly (only the create-booking Edge Function can)');
 select throws_ok($$select public.expire_holds()$$, '42501', null, 'a visitor cannot run expire_holds()');
 reset role;
 

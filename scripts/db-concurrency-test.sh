@@ -20,10 +20,10 @@ insert into price_rules (venue_id, days_of_week, start_hour, end_hour, price_per
   values ('e0000000-0000-0000-0000-000000000001', '{0,1,2,3,4,5,6}', 6, 22, 300);
 SQL
 
-# Fire all racers at once, as the anonymous web role, each with a different phone.
+# Fire all racers at once, as the server role the create-booking Edge Function uses, each with a different phone.
 for i in $(seq 1 $RACERS); do
   phone=$(printf '0917%07d' "$i")
-  ( $PSQL -c "set role anon; select code from public.create_booking(
+  ( $PSQL -c "set role service_role; select code from public.create_booking(
         'race-venue', 'e1000000-0000-0000-0000-000000000001',
         array['2030-01-07 10:00+08']::timestamptz[], 'Racer $i', '$phone')" \
       > "$OUT/$i.out" 2> "$OUT/$i.err" && echo ok > "$OUT/$i.status" || echo fail > "$OUT/$i.status" ) &
