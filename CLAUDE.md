@@ -28,10 +28,17 @@ A booking website for **The Court by Powerhouse Gym**, a single outdoor pickleba
 
 ## 3. Unknowns (use placeholders)
 
-These aren't confirmed yet. They live in ONE config file (`src/config/venue.ts`) marked `// PLACEHOLDER`:
+All venue facts live in ONE config file (`src/config/venue.ts`). Unconfirmed ones are marked `// PLACEHOLDER`.
+
+**Confirmed by owner (2026-11-29):**
+- Rates: ₱300/hr day, ₱350/hr night. Night runs until closing, including 12 AM to 2 AM.
+- Gym members: ₱250/hr, any time.
+- Closes 2:00 AM.
+
+**Still placeholders:**
 - Address and Google Maps link
-- Opening hours (placeholder: 6:00 AM to 12:00 MN daily)
-- Hourly rate (placeholder: ₱400/hr, with a night rate of ₱500/hr after 6 PM)
+- Opening time (placeholder: 6:00 AM)
+- Night rate start (placeholder: 6 PM)
 - Facebook page link and contact number
 
 ## 4. Tech stack
@@ -71,6 +78,8 @@ Use the latest stable versions. Secrets go in `.env.local` only, and `.env*` sta
 ## 6. How booking works
 
 Players book as **guests** (name, mobile number, email). No account needed. They get a private status link.
+
+**Gym member rate:** a player can tick "I'm a Powerhouse Gym member" and must type their membership ID. They pay the member rate. The owner sees the member ID next to the booking and checks it when confirming. If it's not valid, the owner rejects with a reason. No member list is stored in this version.
 
 **Booking statuses:**
 - `held`: slot reserved for 15 minutes while the player pays (owner can change the hold time)
