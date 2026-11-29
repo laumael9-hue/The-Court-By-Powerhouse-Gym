@@ -10,7 +10,7 @@ Items marked **[Added]** close gaps found in review of v1. Items marked **[v2.1]
 - **Double-booking guard:** exclusion constraint on `tstzrange(starts_at, ends_at)` per `court_id` where `is_active` (`btree_gist`). Chosen over the partial unique index because it also catches overlapping slots of different lengths.
 - **Member rate:** a price rule can carry an optional `member_price_per_slot`. Customers tick "member" and type a membership ID; staff check it when approving. No member list is stored.
 - **AI receipt checker:** out of scope for Standard, but it is the **next tier built right after Standard** (portfolio priority: AI Engineer job hunt).
-- **Supabase:** use the "Cebu Court Bookings" organization, not GreenPlace. One project serves all venues.
+- **Supabase:** org "Cebu Demo Court Bookings" (free plan), project `cebu-court-bookings`, ref `oifugcvzuneiwqnojwza`, region Singapore (ap-southeast-1), Postgres 17. One project serves all venues. Step 1 schema applied 2026-11-29.
 - **Local testing:** no Docker in the cloud dev sandbox, so database tests run on local Postgres 16 + pgTAP with a small shim that imitates Supabase's `auth` schema and roles. Migrations are applied to the real project only after local tests pass, and only with the owner's go-ahead.
 - **Powerhouse demo rule (kept from v1):** The Court by Powerhouse Gym is a real business. Until its owner approves: every page shows "Portfolio demo. Not the official Powerhouse Gym booking site.", pages are `noindex`, and the group/tournament photo (real people, including a child) is never used.
 
